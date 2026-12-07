@@ -65,6 +65,7 @@ public abstract class Account {
     }
 
     public void freeze() {
+
         if (frozen) {
             throw new AccountFrozenException(
                 "Account is already frozen.");
@@ -77,7 +78,8 @@ public abstract class Account {
         return List.copyOf(transactions);
     }
 
-    public void deposit(BigDecimal amount, LocalDate date) {
+    public final void deposit(BigDecimal amount,
+                              LocalDate date) {
 
         ensureActive();
         validateAmount(amount);
@@ -89,26 +91,55 @@ public abstract class Account {
             TransactionType.DEPOSIT, amount, date);
     }
 
-    public void withdraw(BigDecimal amount, LocalDate date) {
+    public final void withdraw(BigDecimal amount,
+                               LocalDate date) {
 
         ensureActive();
         validateAmount(amount);
         validateDate(date);
+        validateWithdrawal(amount);
 
-        BigDecimal remainingBalance = balance.subtract(amount);
-
-        if (remainingBalance.compareTo(getMinimumBalance()) < 0) {
-            throw new InsufficientBalanceException(
-                "Withdrawal violates minimum balance rule.");
-        }
-
-        balance = remainingBalance;
+        balance = balance.subtract(amount);
 
         recordTransaction(
             TransactionType.WITHDRAWAL, amount, date);
     }
 
-    public void applyMonthlyInterest(LocalDate date) {
+    public final void transferTo(Account target,
+                                 BigDecimal amount,
+                                 LocalDate date) {
+
+        if (target == null) {
+            throw new BankingException(
+                "Target account cannot be null.");
+        }
+
+        if (this == target ||
+            accountNumber.equals(target.getAccountNumber())) {
+
+            throw new BankingException(
+                "Cannot transfer to the same account.");
+        }
+
+        ensureActive();
+        target.ensureActive();
+
+        validateAmount(amount);
+        validateDate(date);
+        validateWithdrawal(amount);
+
+        balance = balance.subtract(amount);
+
+        target.balance = target.balance.add(amount);
+
+        recordTransaction(
+            TransactionType.TRANSFER_OUT, amount, date);
+
+        target.recordTransaction(
+            TransactionType.TRANSFER_IN, amount, date);
+    }
+
+    public final void applyMonthlyInterest(LocalDate date) {
 
         ensureActive();
         validateDate(date);
@@ -127,6 +158,7 @@ public abstract class Account {
             .setScale(2, RoundingMode.HALF_UP);
 
         if (interest.signum() > 0) {
+
             balance = balance.add(interest);
 
             recordTransaction(
@@ -140,24 +172,39 @@ public abstract class Account {
 
     protected abstract BigDecimal getMinimumBalance();
 
-    protected void ensureActive() {
+    protected final void ensureActive() {
+
         if (frozen) {
             throw new AccountFrozenException(
                 "Account is frozen.");
         }
     }
 
-    protected void validateAmount(BigDecimal amount) {
+    protected final void validateAmount(BigDecimal amount) {
+
         if (amount == null || amount.signum() <= 0) {
             throw new InvalidAmountException(
                 "Amount must be positive.");
         }
     }
 
-    protected void validateDate(LocalDate date) {
+    protected final void validateDate(LocalDate date) {
+
         if (date == null) {
             throw new BankingException(
                 "Transaction date cannot be null.");
+        }
+    }
+
+    private void validateWithdrawal(BigDecimal amount) {
+
+        BigDecimal remainingBalance =
+            balance.subtract(amount);
+
+        if (remainingBalance.compareTo(getMinimumBalance()) < 0) {
+
+            throw new InsufficientBalanceException(
+                "Withdrawal violates minimum balance rule.");
         }
     }
 
