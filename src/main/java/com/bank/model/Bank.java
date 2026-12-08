@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.bank.exception.BankingException;
+import com.bank.exception.AccountNotFoundException;
+import com.bank.exception.DuplicateAccountException;
 import com.bank.factory.AccountFactory;
 
 public class Bank {
@@ -45,8 +47,8 @@ public class Bank {
         }
 
         if (accounts.containsKey(accountNumber)) {
-            throw new BankingException(
-                "Account number already exists.");
+            throw new DuplicateAccountException(
+                "Account number already exists: " + accountNumber);
         }
 
         Account account = factory.createAccount(
@@ -75,7 +77,7 @@ public class Bank {
         Account account = accounts.get(accountNumber);
 
         if (account == null) {
-            throw new BankingException(
+            throw new AccountNotFoundException(
                 "Account not found: " + accountNumber);
         }
 

@@ -1,5 +1,6 @@
-
 package com.bank.model;
+
+import com.bank.exception.InvalidCustomerException;
 
 public class Customer {
 
@@ -12,6 +13,11 @@ public class Customer {
                     String firstName,
                     String lastName,
                     String email) {
+
+        validateText(customerId, "Customer ID");
+        validateText(firstName, "First name");
+        validateText(lastName, "Last name");
+        validateText(email, "Email");
 
         this.customerId = customerId;
         this.firstName = firstName;
@@ -36,15 +42,33 @@ public class Customer {
     }
 
     public void setFirstName(String firstName) {
-    this.firstName = firstName;
+
+        validateText(firstName, "First name");
+
+        this.firstName = firstName;
     }
+
     public void setLastName(String lastName) {
-    this.lastName = lastName;
+
+        validateText(lastName, "Last name");
+
+        this.lastName = lastName;
     }
 
     public void setEmail(String email) {
+
+        validateText(email, "Email");
+
         this.email = email;
     }
-    
 
+    private void validateText(String value, String fieldName) {
+
+        if (value == null || value.isBlank()) {
+
+            throw new InvalidCustomerException(
+                fieldName + " cannot be null or blank."
+            );
+        }
+    }
 }

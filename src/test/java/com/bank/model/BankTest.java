@@ -14,6 +14,8 @@ import com.bank.factory.CheckingAccountFactory;
 import com.bank.factory.SavingsAccountFactory;
 
 import com.bank.exception.BankingException;
+import com.bank.exception.AccountNotFoundException;
+import com.bank.exception.DuplicateAccountException;
 import com.bank.exception.InvalidAmountException;
 import com.bank.exception.InsufficientBalanceException;
 import com.bank.exception.AccountFrozenException;
@@ -107,7 +109,7 @@ public class BankTest {
 
         openCheckingAccount();
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(DuplicateAccountException.class, () ->
             openCheckingAccount()
         );
 
@@ -217,7 +219,7 @@ public class BankTest {
     @Test
     void testFindNonExistingAccount() {
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.findAccount("UNKNOWN")
         );
     }
@@ -287,7 +289,7 @@ public class BankTest {
     @Test
     void testBankDepositToUnknownAccount() {
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.deposit(
                 "UNKNOWN", new BigDecimal("100.00"), date)
         );
@@ -322,7 +324,7 @@ public class BankTest {
     @Test
     void testBankWithdrawFromUnknownAccount() {
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.withdraw(
                 "UNKNOWN", new BigDecimal("100.00"), date)
         );
@@ -365,7 +367,7 @@ public class BankTest {
 
         Account target = openSavingsAccount();
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.transfer(
                 "UNKNOWN", "S001",
                 new BigDecimal("100.00"), date)
@@ -380,7 +382,7 @@ public class BankTest {
 
         Account source = openCheckingAccount();
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.transfer(
                 "A001", "UNKNOWN",
                 new BigDecimal("100.00"), date)
@@ -426,7 +428,7 @@ public class BankTest {
     @Test
     void testBankFreezeUnknownAccount() {
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.freezeAccount("UNKNOWN")
         );
     }
@@ -457,7 +459,7 @@ public class BankTest {
     @Test
     void testBankInterestForUnknownAccount() {
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.applyMonthlyInterest("UNKNOWN", date)
         );
     }
@@ -511,8 +513,60 @@ public class BankTest {
     @Test
     void testBankHistoryForUnknownAccount() {
 
-        assertThrows(BankingException.class, () ->
+        assertThrows(AccountNotFoundException.class, () ->
             bank.getTransactionHistory("UNKNOWN")
         );
+    }
+
+    @Test
+    void testBankDepositToFrozenAccount() {
+        Account account = openCheckingAccount();
+        bank.freezeAccount("A001");
+        assertThrows(AccountFrozenException.class, () ->
+            bank.deposit("A001", new BigDecimal("100.00"), date));
+        assertEquals(new BigDecimal("1000.00"), account.getBalance());
+    }
+
+    @Test
+    void testBankWithdrawFromFrozenAccount() {
+        Account account = openCheckingAccount();
+        bank.freezeAccount("A001");
+        assertThrows(AccountFrozenException.class, () ->
+            bank.withdraw("A001", new BigDecimal("100.00"), date));
+        assertEquals(new BigDecimal("1000.00"), account.getBalance());
+    }
+
+    @Test
+    void testBankTransferToSameAccount() {
+        Account account = openCheckingAccount();
+        assertThrows(BankingException.class, () ->
+            bank.transfer("A001", "A001", new BigDecimal("100.00"), date));
+        assertEquals(new BigDecimal("1000.00"), account.getBalance());
+    }
+
+    @Test
+    void testBankInterestForFrozenAccount() {
+        Account account = openSavingsAccount();
+        bank.freezeAccount("S001");
+        assertThrows(AccountFrozenException.class, () ->
+            bank.applyMonthlyInterest("S001", date));
+        assertEquals(new BigDecimal("500.00"), account.getBalance());
+    }
+
+    @Test
+    void testBankInterestWithNullDate() {
+        Account account = openSavingsAccount();
+        assertThrows(BankingException.class, () ->
+            bank.applyMonthlyInterest("S001", null));
+        assertEquals(new BigDecimal("500.00"), account.getBalance());
+    }
+
+    @Test
+    void testBankHistoryCannotBeModified() {
+        openCheckingAccount();
+        bank.deposit("A001", new BigDecimal("100.00"), date);
+        List<Transaction> history = bank.getTransactionHistory("A001");
+        assertThrows(UnsupportedOperationException.class, () -> history.clear());
+        assertEquals(1, bank.getTransactionHistory("A001").size());
     }
 }

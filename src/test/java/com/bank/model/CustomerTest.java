@@ -1,70 +1,186 @@
-
 package com.bank.model;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.bank.exception.InvalidCustomerException;
 
 public class CustomerTest {
 
-    @Test
-    void shouldCreateCustomerWithCorrectInformation() {
+    private Customer customer;
 
-        Customer customer = new Customer(
-            "C001",
-            "Ayşe",
-            "Yılmaz",
-            "ayse@example.com"
+    @BeforeEach
+    void setUp() {
+
+        customer = new Customer(
+            "C001", "Ali", "Yilmaz", "ali@example.com"
         );
-
-        assertEquals("C001", customer.getCustomerId());
-        assertEquals("Ayşe", customer.getFirstName());
-        assertEquals("Yılmaz", customer.getLastName());
-        assertEquals("ayse@example.com", customer.getEmail());
     }
 
-@Test
-void shouldUpdateCustomerFirstName() {
+    @Test
+    void testCustomerCreation() {
 
-    Customer customer = new Customer(
-        "C001",
-        "Ayşe",
-        "Yılmaz",
-        "ayse@example.com"
-    );
+        assertEquals("C001", customer.getCustomerId());
+        assertEquals("Ali", customer.getFirstName());
+        assertEquals("Yilmaz", customer.getLastName());
+        assertEquals("ali@example.com", customer.getEmail());
+    }
 
-    customer.setFirstName("Zeynep");
+    @Test
+    void testSetFirstName() {
 
-    assertEquals("Zeynep", customer.getFirstName());
-}
+        customer.setFirstName("Mehmet");
 
-@Test
-void shouldUpdateCustomerLastName() {
+        assertEquals("Mehmet", customer.getFirstName());
+    }
 
-    Customer customer = new Customer(
-        "C001",
-        "Ayşe",
-        "Yılmaz",
-        "ayse@example.com"
-    );
+    @Test
+    void testSetLastName() {
 
-    customer.setLastName("Demir");
+        customer.setLastName("Demir");
 
-    assertEquals("Demir", customer.getLastName());
-}
+        assertEquals("Demir", customer.getLastName());
+    }
 
-@Test
-void shouldUpdateCustomerEmail() {
+    @Test
+    void testSetEmail() {
 
-    Customer customer = new Customer(
-        "C001",
-        "Ayşe",
-        "Yılmaz",
-        "ayse@example.com"
-    );
+        customer.setEmail("new@example.com");
 
-    customer.setEmail("yeni@example.com");
+        assertEquals("new@example.com", customer.getEmail());
+    }
 
-    assertEquals("yeni@example.com", customer.getEmail());
-}
+    @Test
+    void testNullCustomerId() {
 
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                null, "Ali", "Yilmaz", "ali@example.com")
+        );
+    }
+
+    @Test
+    void testBlankCustomerId() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                "   ", "Ali", "Yilmaz", "ali@example.com")
+        );
+    }
+
+    @Test
+    void testNullFirstName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                "C001", null, "Yilmaz", "ali@example.com")
+        );
+    }
+
+    @Test
+    void testBlankFirstName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                "C001", "   ", "Yilmaz", "ali@example.com")
+        );
+    }
+
+    @Test
+    void testNullLastName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                "C001", "Ali", null, "ali@example.com")
+        );
+    }
+
+    @Test
+    void testBlankLastName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                "C001", "Ali", "   ", "ali@example.com")
+        );
+    }
+
+    @Test
+    void testNullEmail() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                "C001", "Ali", "Yilmaz", null)
+        );
+    }
+
+    @Test
+    void testBlankEmail() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            new Customer(
+                "C001", "Ali", "Yilmaz", "   ")
+        );
+    }
+
+    @Test
+    void testSetNullFirstName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            customer.setFirstName(null)
+        );
+
+        assertEquals("Ali", customer.getFirstName());
+    }
+
+    @Test
+    void testSetBlankFirstName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            customer.setFirstName("   ")
+        );
+
+        assertEquals("Ali", customer.getFirstName());
+    }
+
+    @Test
+    void testSetNullLastName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            customer.setLastName(null)
+        );
+
+        assertEquals("Yilmaz", customer.getLastName());
+    }
+
+    @Test
+    void testSetBlankLastName() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            customer.setLastName("   ")
+        );
+
+        assertEquals("Yilmaz", customer.getLastName());
+    }
+
+    @Test
+    void testSetNullEmail() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            customer.setEmail(null)
+        );
+
+        assertEquals("ali@example.com", customer.getEmail());
+    }
+
+    @Test
+    void testSetBlankEmail() {
+
+        assertThrows(InvalidCustomerException.class, () ->
+            customer.setEmail("   ")
+        );
+
+        assertEquals("ali@example.com", customer.getEmail());
+    }
 }
